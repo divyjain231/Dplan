@@ -4,6 +4,11 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net wss://*.firebaseio.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests" />
+    <meta http-equiv="Permissions-Policy"
+        content="camera=(), microphone=(), geolocation=(), payment=(), usb=()" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="description"
         content="DPlan — A clean, practical daily planner with calendar integration, task scheduling, and progress tracking." />
     <meta name="keywords"
@@ -23,47 +28,14 @@
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M20 33 L28 41 L45 23' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
     <title>DPlan — Daily Planner</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Sora:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
+    <!-- Locally built Tailwind CSS -->
+    <link rel="stylesheet" href="./vendor/dplan-tailwind.css" />
     <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
-        integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g" crossorigin="anonymous"
-        referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css" />
     <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"
-        integrity="sha384-4gq9w/AGf72FXdNQ3Kn3EqWP7633NbCMjpYHt8YCZyXf23o2opcuAr4cif41tLrC"
-        crossorigin="anonymous"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"
-        integrity="sha384-xtdq4MQqPj1dB5DQsuw9O7dh4kHhMP/Wp5u8O1jiaWiou13ZfJIgiccjtVK2pBhL"
-        crossorigin="anonymous"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"
-        integrity="sha384-Qgqc/HETq5lqJnRDqWnV1AZGw3pgMYNUVaqLLN1W/55XuWK94epwbCQrOvdoh1Zo"
-        crossorigin="anonymous"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"
-        integrity="sha384-Ds1ocePRC1dlYgm9bgxjCPEbzH9Xy3M88mag41cq6xvspDZc+gK+ksDxsUE91Wli"
-        crossorigin="anonymous"></script>
-
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Instrument Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-                        display: ['"Sora"', '"Instrument Sans"', 'sans-serif'],
-                        mono: ['"IBM Plex Mono"', 'monospace'],
-                    }
-                }
-            }
-        };
-    </script>
+    <script src="./vendor/firebase/firebase-app-compat.js"></script>
+    <script src="./vendor/firebase/firebase-auth-compat.js"></script>
+    <script src="./vendor/firebase/firebase-firestore-compat.js"></script>
 
     <style>
         /* =========================================================================
@@ -1683,6 +1655,7 @@
                             <div class="relative z-10">
                                 <label for="composerTitleInput" class="sr-only">Objective Title</label>
                                 <input id="composerTitleInput" type="text" aria-label="Add a new task..."
+                                    maxlength="500"
                                     placeholder="Add a new task..."
                                     onkeydown="if(event.key === 'Enter') handleAddObjectiveFromComposer()"
                                     oninput="handleComposerNLPInput(this.value)"
@@ -2259,6 +2232,7 @@
             <div class="relative z-10 mt-3 space-y-2.5">
                 <label for="modalTaskTitleInput" class="sr-only">Optional task title</label>
                 <input id="modalTaskTitleInput" type="text" aria-label="Optional task title"
+                    maxlength="500"
                     onkeydown="if(event.key === 'Enter') createTaskFromScheduleModal()"
                     placeholder="Optional task title (leave empty to just set time)"
                     class="spatial-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm outline-none transition-colors" />
@@ -2897,22 +2871,23 @@
                     class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 text-xs text-slate-300 space-y-1.5 leading-relaxed">
                     <div class="flex items-center gap-2 font-semibold text-cyan-300">
                         <i class="fa-solid fa-lock text-[11px]"></i>
-                        <span>Local Key Storage</span>
+                        <span>Fixed Project Configuration</span>
                     </div>
                     <p class="text-[11px] text-slate-400">
-                        Your private API key is safely encrypted in your browser's private storage. It is
-                        <strong>never</strong> exposed in plain text in the HTML code.
+                        This app uses the fixed <strong>dplan-c9190</strong> Firebase project. API key overrides
+                        are disabled because access is enforced by Firebase Authentication and Firestore rules.
                     </p>
                 </div>
 
                 <div>
                     <label for="vaultApiKeyInput"
                         class="block text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                        Private Firebase Web API Key
+                        Firebase API Key Overrides Disabled
                     </label>
                     <div class="relative">
                         <input type="password" id="vaultApiKeyInput" aria-label="Private Firebase Web API Key"
                             placeholder="AIzaSy..."
+                            disabled
                             class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400/60 pr-20" />
                         <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                             <button type="button" id="vaultToggleShowBtn" onclick="toggleVaultKeyVisibility()"
@@ -2924,7 +2899,7 @@
                     </div>
                     <p id="vaultSourceNote" class="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
                         <i class="fa-solid fa-circle-check text-emerald-400 text-[10px]"></i>
-                        <span>Protected in browser vault (No external files needed)</span>
+                        <span>Fixed project configuration is active</span>
                     </p>
                 </div>
 
@@ -5859,10 +5834,7 @@
             let activeApiKey = '';
             try {
                 const disabled = localStorage.getItem("dplan_firebase_disabled") === '1';
-                const localKey = localStorage.getItem("dplan_firebase_api_key");
-                if (localKey && localKey.trim() && localKey !== 'YOUR_FIREBASE_API_KEY' && localKey !== 'YOUR_FIREBASE_API_KEY_HERE') {
-                    activeApiKey = localKey.trim();
-                } else if (!disabled && _DPLAN_VAULT_PAYLOAD) {
+                if (!disabled && _DPLAN_VAULT_PAYLOAD) {
                     activeApiKey = atob(_DPLAN_VAULT_PAYLOAD);
                 }
             } catch (e) {
@@ -5908,10 +5880,6 @@
                 googleAuthProvider = new firebase.auth.GoogleAuthProvider();
                 googleAuthProvider.addScope('email');
                 googleAuthProvider.addScope('profile');
-
-                if (firebase.analytics) {
-                    try { firebase.analytics(); } catch (e) { /* analytics optional */ }
-                }
 
                 // Auth state observer
                 firebaseAuth.onAuthStateChanged((user) => {
@@ -6004,10 +5972,13 @@
         function syncObjectivesToFirestore() {
             if (!firebaseAuth || !firebaseAuth.currentUser || !firestoreDb) return;
             const uid = firebaseAuth.currentUser.uid;
+            const safeObjectives = appState.objectives
+                .map(sanitizeTask)
+                .filter(Boolean)
+                .slice(0, 500);
             firestoreDb.collection('users').doc(uid).set({
-                objectives: appState.objectives,
-                lastSync: new Date().toISOString(),
-                userEmail: firebaseAuth.currentUser.email || ''
+                objectives: safeObjectives,
+                lastSync: new Date().toISOString()
             }, { merge: true }).then(() => {
                 if (firestoreSyncError) {
                     firestoreSyncError = null;
@@ -6331,38 +6302,13 @@
 
         function saveCustomFirebaseApiKey() {
             triggerTactilePulse(600);
-            const input = document.getElementById('vaultApiKeyInput');
-            const key = input ? input.value.trim() : '';
-
-            if (!key) {
-                showToast('Please enter a valid Firebase API Key', 'amber');
-                return;
-            }
-
-            try {
-                localStorage.removeItem("dplan_firebase_disabled");
-                localStorage.setItem("dplan_firebase_api_key", key);
-            } catch (e) {
-                console.warn("Storage restricted", e);
-            }
-
-            // Reinitialize Firebase
-            const initialized = initFirebaseServices();
             closeFirebaseVaultModal();
-
-            if (initialized) {
-                showToast('Firebase API Key saved! Cloud engine connected.', 'cyan');
-            } else {
-                showToast('Key saved in local vault.', 'indigo');
-            }
-            updateFirebaseVaultStatusUI();
-            syncSettingsUI();
+            showToast('API key overrides are disabled. DPlan uses the fixed project configuration.', 'amber');
         }
 
         function clearFirebaseApiKey() {
             triggerTactilePulse(600);
             try {
-                localStorage.removeItem("dplan_firebase_api_key");
                 localStorage.setItem("dplan_firebase_disabled", "1");
             } catch (e) { }
             const input = document.getElementById('vaultApiKeyInput');
@@ -6575,9 +6521,12 @@
 
         function sanitizeTask(task) {
             if (!task || typeof task !== 'object') return null;
+            const safeTitle = typeof task.title === 'string'
+                ? task.title.replace(/[\u0000-\u001F\u007F]/g, '').slice(0, 500)
+                : 'Untitled Task';
             const sanitized = {
                 id: sanitizeTaskId(task.id),
-                title: typeof task.title === 'string' ? task.title : 'Untitled Task',
+                title: safeTitle,
                 date: typeof task.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(task.date) ? task.date : TODAY_ANCHOR,
                 time: typeof task.time === 'string' ? task.time : '12:00 PM',
                 priority: ['high', 'medium', 'low'].includes(task.priority) ? task.priority : 'medium',

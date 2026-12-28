@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validObjectivesDocument() {
+      return request.resource.data.keys().hasOnly(['objectives', 'lastSync'])
+        && request.resource.data.objectives is list
+        && request.resource.data.objectives.size() <= 500
+        && request.resource.data.lastSync is string
+        && request.resource.data.lastSync.size() <= 40;
+    }
+
+    match /users/{uid} {
+      allow read: if signedInOwner(uid);
+      allow create, update: if signedInOwner(uid)
+        && validObjectivesDocument();
+      allow delete: if signedInOwner(uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
