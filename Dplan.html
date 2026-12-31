@@ -1615,7 +1615,7 @@
                             <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-3.5">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full bg-blue-500 "></span>
-                                    <h2 class="font-display font-bold text-sm sm:text-base t-primary tracking-tight">
+                                    <h2 id="composerHeading" class="font-display font-bold text-sm sm:text-base t-primary tracking-tight">
                                         New Task
                                     </h2>
                                 </div>
@@ -1666,6 +1666,29 @@
                                 </span>
                             </div>
 
+                            <div class="relative z-10 mt-3 flex flex-wrap items-center gap-2" role="group"
+                                aria-label="Choose item type">
+                                <span class="text-[10px] font-semibold uppercase tracking-wider t-muted">Type</span>
+                                <button type="button" id="composerType_task" onclick="setComposerType('task')"
+                                    aria-pressed="true"
+                                    class="composer-type-btn spatial-pill btn-spatial-primary rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all">Task</button>
+                                <button type="button" id="composerType_meeting" onclick="setComposerType('meeting')"
+                                    aria-pressed="false"
+                                    class="composer-type-btn spatial-pill rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all">Meeting</button>
+                                <button type="button" id="composerType_birthday" onclick="setComposerType('birthday')"
+                                    aria-pressed="false"
+                                    class="composer-type-btn spatial-pill rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all">Birthday</button>
+                                <button type="button" id="composerType_party" onclick="setComposerType('party')"
+                                    aria-pressed="false"
+                                    class="composer-type-btn spatial-pill rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all">Party</button>
+                                <button type="button" id="composerType_wedding" onclick="setComposerType('wedding')"
+                                    aria-pressed="false"
+                                    class="composer-type-btn spatial-pill rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all">Wedding</button>
+                                <button type="button" id="composerType_function" onclick="setComposerType('function')"
+                                    aria-pressed="false"
+                                    class="composer-type-btn spatial-pill rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all">Function</button>
+                            </div>
+
                             <!-- Composer Schedule Trigger + Priority Selector + Add Task Button -->
                             <div
                                 class="composer-actions-row relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
@@ -1702,7 +1725,7 @@
                                 <button type="button" onclick="handleAddObjectiveFromComposer()"
                                     class="composer-submit-btn btn-spatial-primary rounded-full px-5 py-2.5 text-xs sm:text-sm font-display font-bold flex items-center gap-2">
                                     <i class="fa-solid fa-plus text-xs"></i>
-                                    <span>Add Task</span>
+                                    <span id="composerSubmitText">Add Task</span>
                                 </button>
                             </div>
                         </div>
@@ -3232,6 +3255,7 @@
                 minute: initialParsedTime.minute,
                 ampm: initialParsedTime.ampm,
                 priority: 'high',
+                type: 'task',
                 autoDateNLP: true
             },
             modal: {
@@ -4828,18 +4852,47 @@
             showToast('Sample task filled in', 'indigo');
         }
 
+        function getObjectiveTypeLabel(type) {
+            const labels = {
+                task: 'Task',
+                meeting: 'Meeting',
+                birthday: 'Birthday',
+                party: 'Party',
+                wedding: 'Wedding',
+                function: 'Function'
+            };
+            return Object.prototype.hasOwnProperty.call(labels, type) ? labels[type] : 'Task';
+        }
+
+        function setComposerType(type) {
+            if (!['task', 'meeting', 'birthday', 'party', 'wedding', 'function'].includes(type)) return;
+            const label = getObjectiveTypeLabel(type);
+            appState.composer.type = type;
+            document.querySelectorAll('.composer-type-btn').forEach(button => {
+                const isSelected = button.id === `composerType_${type}`;
+                button.setAttribute('aria-pressed', String(isSelected));
+                button.classList.toggle('btn-spatial-primary', isSelected);
+            });
+            document.getElementById('composerHeading').textContent = `New ${label}`;
+            document.getElementById('composerSubmitText').textContent = `Add ${label}`;
+            const titleInput = document.getElementById('composerTitleInput');
+            titleInput.setAttribute('aria-label', `Add a new ${label.toLowerCase()}...`);
+            titleInput.placeholder = `Add a new ${label.toLowerCase()}...`;
+        }
+
         function handleAddObjectiveFromComposer() {
             const input = document.getElementById('composerTitleInput');
             const rawTitle = input.value.trim();
             if (!rawTitle) {
                 input.focus();
-                showToast('Please enter a task title', 'rose');
+                showToast(`Please enter a ${getObjectiveTypeLabel(appState.composer.type).toLowerCase()} title`, 'rose');
                 return;
             }
 
             const newTask = {
                 id: generateTaskId(),
                 title: rawTitle,
+                type: appState.composer.type,
                 date: appState.composer.date,
                 time: formatTimeString(appState.composer.hour, appState.composer.minute, appState.composer.ampm),
                 priority: appState.composer.priority,
@@ -4861,7 +4914,7 @@
             if (appState.settings.particles) {
                 spawnParticleBurst(window.innerWidth * 0.65, 280, '#06b6d4');
             }
-            showToast(`Task scheduled for ${newTask.time}`, 'cyan');
+            showToast(`${getObjectiveTypeLabel(newTask.type)} scheduled for ${newTask.time}`, 'cyan');
         }
 
         /***************************************************************************
@@ -4940,7 +4993,7 @@
 
             let filtered = appState.objectives.filter(task => {
                 if (appState.searchQuery) {
-                    const hay = `${task.title} ${task.time} ${task.priority} ${task.date}`.toLowerCase();
+                    const hay = `${task.title} ${task.type || ''} ${task.time} ${task.priority} ${task.date}`.toLowerCase();
                     if (!hay.includes(appState.searchQuery)) return false;
                 } else {
                     if (appState.viewFilter === 'today') {
@@ -5074,6 +5127,9 @@
                   <span class="task-title-text ${task.completed ? 'is-completed' : ''}">${escapeHTML(task.title)}</span>
                 </h3>
                 <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                  ${task.type && task.type !== 'task' ? `
+                  <span class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold uppercase tracking-wider bg-indigo-500/10 border border-indigo-500/25 t-indigo">${escapeHTML(getObjectiveTypeLabel(task.type))}</span>
+                  ` : ''}
                   <button
                     type="button"
                     onclick="openScheduleModalForEdit('${escapeAttr(task.id)}')"
@@ -5296,9 +5352,10 @@
 
             const compInput = document.getElementById('composerTitleInput');
             document.getElementById('modalTaskTitleInput').value = compInput ? compInput.value : '';
-            document.getElementById('modalPrimarySubmitText').textContent = 'Create Task';
+            const typeLabel = getObjectiveTypeLabel(appState.composer.type);
+            document.getElementById('modalPrimarySubmitText').textContent = `Create ${typeLabel}`;
             const schedHeaderEl = document.getElementById('modalScheduleHeaderTitle');
-            if (schedHeaderEl) schedHeaderEl.textContent = 'Schedule Task';
+            if (schedHeaderEl) schedHeaderEl.textContent = `Schedule ${typeLabel}`;
             const applyBtnEl = document.getElementById('modalApplyTimeBtn');
             if (applyBtnEl) applyBtnEl.style.display = 'flex';
 
@@ -5736,6 +5793,7 @@
             const newTask = {
                 id: generateTaskId(),
                 title,
+                type: appState.composer.type,
                 date: appState.modal.selectedDate,
                 time: formatTimeString(appState.modal.hour, appState.modal.minute, appState.modal.ampm),
                 priority: appState.modal.priority,
@@ -5759,7 +5817,7 @@
             if (appState.settings.particles) {
                 spawnParticleBurst(window.innerWidth / 2, window.innerHeight / 2, '#06b6d4');
             }
-            showToast(`Task scheduled for ${newTask.time}`, 'cyan');
+            showToast(`${getObjectiveTypeLabel(newTask.type)} scheduled for ${newTask.time}`, 'cyan');
         }
 
         /***************************************************************************
