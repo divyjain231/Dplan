@@ -5880,6 +5880,7 @@
                 googleAuthProvider = new firebase.auth.GoogleAuthProvider();
                 googleAuthProvider.addScope('email');
                 googleAuthProvider.addScope('profile');
+                googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
 
                 // Auth state observer
                 firebaseAuth.onAuthStateChanged((user) => {
@@ -5903,6 +5904,17 @@
                         }
                     }
                     if (typeof updateFirebaseVaultStatusUI === 'function') updateFirebaseVaultStatusUI();
+                });
+
+                // Complete Google sign-in when the browser is redirected instead of opened in a popup.
+                firebaseAuth.getRedirectResult().then((result) => {
+                    if (result && result.user) {
+                        closeAuthModal();
+                        showToast(`Connected as ${result.user.displayName || result.user.email}! Cloud Sync Live`, 'cyan');
+                    }
+                }).catch((err) => {
+                    console.warn("Google redirect sign-in notice:", err);
+                    showToast(formatGoogleSignInError(err), 'rose');
                 });
 
                 console.log("Firebase Auth & Firestore initialized securely for dplan-c9190");
@@ -6069,6 +6081,32 @@
             }
         }
 
+        function formatGoogleSignInError(err) {
+            if (!err) return 'Google Sign-In failed';
+            if (err.code === 'auth/popup-closed-by-user') return 'Sign-in cancelled';
+            if (err.code === 'auth/popup-blocked') return 'Pop-up blocked. Redirect sign-in will be used.';
+            if (err.code === 'auth/unauthorized-domain') {
+                return `Domain "${window.location.hostname}" is not authorized in Firebase Console.`;
+            }
+            if (err.code === 'auth/operation-not-supported-in-this-environment' || window.location.protocol === 'file:') {
+                return 'Google OAuth requires localhost or HTTPS. Serve DPlan from a web server.';
+            }
+            return `Google Sign-In notice: ${err.message || err.code || 'Unknown error'}`;
+        }
+
+        async function startGoogleRedirectSignIn() {
+            if (window.location.protocol === 'file:') {
+                showToast('Google OAuth requires localhost or HTTPS. Run a local web server.', 'amber');
+                return;
+            }
+            try {
+                await firebaseAuth.signInWithRedirect(googleAuthProvider);
+            } catch (err) {
+                console.warn("Google redirect sign-in notice:", err);
+                showToast(formatGoogleSignInError(err), 'rose');
+            }
+        }
+
         async function signInWithGooglePopup() {
             triggerTactilePulse(520);
             if (!firebaseAuth) initFirebaseServices();
@@ -6083,23 +6121,28 @@
                     googleAuthProvider = new firebase.auth.GoogleAuthProvider();
                     googleAuthProvider.addScope('email');
                     googleAuthProvider.addScope('profile');
+                    googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
                 }
+
+                // Embedded previews and some browsers cannot support popup authentication.
+                if (window.top !== window.self) {
+                    showToast('Opening Google Sign-In...', 'cyan');
+                    await startGoogleRedirectSignIn();
+                    return;
+                }
+
                 const result = await firebaseAuth.signInWithPopup(googleAuthProvider);
                 const user = result.user;
                 closeAuthModal();
                 showToast(`Connected as ${user.displayName || user.email}! Cloud Sync Live`, 'cyan');
             } catch (err) {
                 console.warn("Google Sign-In notice:", err);
-                if (err.code === 'auth/popup-closed-by-user') {
-                    showToast('Sign-in cancelled', 'indigo');
-                } else if (err.code === 'auth/popup-blocked') {
-                    showToast('Pop-up blocked by browser. Please allow pop-ups for this site.', 'amber');
-                } else if (err.code === 'auth/unauthorized-domain') {
-                    showToast(`Domain "${window.location.hostname}" is not authorized in Firebase Console. Use localhost or add this domain.`, 'amber');
-                } else if (err.code === 'auth/operation-not-supported-in-this-environment' || window.location.protocol === 'file:') {
-                    showToast('Google OAuth popups are restricted on file:// URLs by browser security. Please sign in with Email & Password below, or run on localhost!', 'amber');
+                if (err.code === 'auth/popup-blocked' ||
+                    err.code === 'auth/operation-not-supported-in-this-environment') {
+                    showToast('Popup unavailable. Opening redirect sign-in...', 'amber');
+                    await startGoogleRedirectSignIn();
                 } else {
-                    showToast(`Google Sign-In notice: ${err.message}`, 'rose');
+                    showToast(formatGoogleSignInError(err), err.code === 'auth/popup-closed-by-user' ? 'indigo' : 'rose');
                 }
             }
         }
